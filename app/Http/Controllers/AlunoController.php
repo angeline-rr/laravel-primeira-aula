@@ -21,7 +21,7 @@ class AlunoController extends Controller
      */
     public function create()
     {
-        //
+        return view('aluno.create');
     }
 
     /**
@@ -29,7 +29,13 @@ class AlunoController extends Controller
      */
     public function store(Request $request)
     {
-        //
+        $aluno = new Aluno();
+        $aluno->nome = $request->input('nome');
+        $aluno->curso = $request->input('curso');
+        $aluno->ano = $request->input('ano');
+        $aluno->save();
+
+        return redirect()->route('aluno.index');
     }
 
     /**
@@ -45,7 +51,14 @@ class AlunoController extends Controller
      */
     public function edit(string $id)
     {
-        //
+        $aluno = Aluno::find($id);
+
+        if(isset($aluno)){
+            return view('aluno.edit', compact('aluno'));
+        }
+
+        return redirect()->route('aluno.index');
+        
     }
 
     /**
@@ -53,7 +66,16 @@ class AlunoController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        //
+        $aluno = Aluno::find($id);
+
+        if(isset($aluno)){
+            $aluno->nome = $request->nome;
+            $aluno->curso = $request->curso;
+            $aluno->ano = $request->ano;
+            $aluno->save();
+        }
+
+        return redirect()->route('aluno.index');
     }
 
     /**
@@ -61,6 +83,12 @@ class AlunoController extends Controller
      */
     public function destroy(string $id)
     {
-        //
+        $aluno = Aluno::find($id);
+
+        if(isset($aluno)){
+            $aluno->delete();
+        }
+
+        return redirect()->route('aluno.index');
     }
 }
