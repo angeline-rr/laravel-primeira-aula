@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Curso;
 use Illuminate\Http\Request;
 use App\Models\Aluno;
+use Barryvdh\DomPDF\Facade\Pdf;
+
 
 class AlunoController extends Controller
 {
@@ -21,7 +24,8 @@ class AlunoController extends Controller
      */
     public function create()
     {
-        return view('aluno.create');
+        $cursos = Curso::all();
+        return view('aluno.create', compact('cursos'));
     }
 
     /**
@@ -29,12 +33,23 @@ class AlunoController extends Controller
      */
     public function store(Request $request)
     {
-        $aluno = new Aluno();
-        $aluno->nome = $request->input('nome');
-        $aluno->curso = $request->input('curso');
-        $aluno->ano = $request->input('ano');
-        $aluno->save();
+        $curso = Curso::find($request->curso);
 
+        if(isset($curso)) {
+            $aluno = new Aluno();
+            $aluno->nome = $request->nome;
+            $aluno->ano = $request->ano;
+            $aluno->curso()->associate($curso);
+            $aluno->save();
+
+            if($request->hasFile('foto')) {
+                $extensao_arq = $request->file('foto')->getClientOriginalExtension();
+                $name = $aluno->id.'_'.time().'.'.$extensao_arq;
+                $request->file('foto')->storeAs('fotos', $name, ['disk' => 'public']);
+                $aluno->foto = 'fotos/'.$name;
+                $aluno->save();
+            }
+        } 
         return redirect()->route('aluno.index');
     }
 
@@ -52,11 +67,10 @@ class AlunoController extends Controller
     public function edit(string $id)
     {
         $aluno = Aluno::find($id);
-
-        if(isset($aluno)){
-            return view('aluno.edit', compact('aluno'));
-        }
-
+        if(isset($aluno)) {
+        $cursos = Curso::all();
+        return view('aluno.edit', compact(['aluno', 'cursos']));
+    }
         return redirect()->route('aluno.index');
         
     }
@@ -67,14 +81,20 @@ class AlunoController extends Controller
     public function update(Request $request, string $id)
     {
         $aluno = Aluno::find($id);
-
-        if(isset($aluno)){
-            $aluno->nome = $request->nome;
-            $aluno->curso = $request->curso;
+        $curso = Curso::find($request->curso);
+            if(isset($curso) && isset($aluno)) {
+            $aluno->nome = mb_strtoupper($request->nome, 'UTF-8');
             $aluno->ano = $request->ano;
+            $aluno->curso()->associate($curso);
+                if($request->hasFile('foto')) {
+                // Upload File
+                $extensao_arq = $request->file('foto')->getClientOriginalExtension();
+                $name = $aluno->id.'_'.time().'.'.$extensao_arq;
+                $request->file('foto')->storeAs('fotos', $name, ['disk' => 'public']);
+                $aluno->foto = 'fotos/'.$name;
+                }
             $aluno->save();
         }
-
         return redirect()->route('aluno.index');
     }
 
@@ -90,5 +110,15 @@ class AlunoController extends Controller
         }
 
         return redirect()->route('aluno.index');
+    }
+
+    public function report() {
+    $alunos = Aluno::with(['curso'])->get();
+    // Gera um PDF a partir de uma view Blade
+    $pdf = Pdf::loadView('aluno.report', ['alunos' => $alunos]);
+    // Exibe o PDF no navegador
+    return $pdf->stream('document.pdf');
+    // Ou Faz o download do PDF
+    // return $pdf->download('document.pdf');
     }
 }

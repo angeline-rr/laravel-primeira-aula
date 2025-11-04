@@ -14,8 +14,12 @@ return new class extends Migration
         Schema::create('alunos', function (Blueprint $table) {
             $table->id();
             $table->string('nome');
-            $table->string('curso');
             $table->integer('ano');
+            $table->string('foto')->nullable();
+            $table->unsignedBigInteger('curso_id');
+            $table->foreign('curso_id')
+            ->references('id')->on('cursos');
+            $table->softDeletes();
             $table->timestamps();
         });
     }
